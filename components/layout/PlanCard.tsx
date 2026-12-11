@@ -17,11 +17,12 @@ export function PlanCard({ storagePercent }: { storagePercent?: number }) {
 
   const detail =
     storagePercent !== undefined ? `${storagePercent}% of storage used`
-    : subscription.status === 'trialing' ? `Trial ends ${fmt(subscription.trialEndsAt)}`
+    : subscription.plan === 'trial' ? `Trial invoices left: ${subscription.trialInvoicesLeft ?? 0}`
     : subscription.status === 'past_due' ? 'Payment past due'
     : subscription.status === 'canceled' ? 'Subscription canceled'
     : subscription.cancelAtPeriodEnd ? `Ends ${fmt(subscription.currentPeriodEnd)}`
-    : `Renews ${fmt(subscription.currentPeriodEnd)}`;
+    : subscription.currentPeriodEnd ? `Renews ${fmt(subscription.currentPeriodEnd)}`
+    : 'Active';
 
   return (
     <div className="absolute inset-x-4 bottom-6 rounded-xl border border-outline-variant/60 bg-surface p-4">

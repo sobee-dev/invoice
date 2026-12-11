@@ -2,6 +2,7 @@
 "use client";
 
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { PlanLimitDialog } from "@/components/billing/PlanLimitDialog";
 import { useSubscription } from "@/hooks/useSubscription";
 import { canCreate as canCreatePlan } from "@/lib/plan";
@@ -25,6 +26,12 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   const showPlanLimit = useCallback((info: PlanLimitInfo = {}) => setLimitInfo(info), []);
   const canCreate = useCallback((r: ResourceKey) => canCreatePlan(subscription, r), [subscription]);
+
+  // The trial count changes when invoices are created, so re-read it on each navigation.
+  const pathname = usePathname();
+  useEffect(() => {
+    refresh();
+  }, [pathname, refresh]);
 
   // axios reports every 403 plan_limit_reached here. Refresh quietly so stale usage fixes itself.
   useEffect(() => {

@@ -70,12 +70,12 @@ const sections: LegalSection[] = [
     blocks: [
       {
         ul: [
-          `New businesses start with a free trial of ${C.trialDays} days. No card is required unless we say so at sign-up.`,
-          `After the trial you need a paid plan to keep full access. Plans, prices and features are shown at ${C.billingSite} and may differ by plan tier.`,
-          "Payments are processed by Stripe. We do not receive or store your full card details. Your use of Stripe is subject to Stripe's own terms.",
-          "Paid plans renew automatically at the end of each billing period until cancelled. You authorise us and Stripe to charge your payment method for each renewal, along with any applicable taxes.",
+          `New businesses start with a free trial that lasts until they have created ${C.trialInvoices} sales or proforma invoices, with no time limit. Deleted invoices still count. No card is required unless we say so at sign-up.`,
+          `After the trial your account moves to the Free plan, which has lower limits, unless you choose a paid plan. Plans, prices and features are shown at ${C.billingSite} and may differ by plan tier.`,
+          "Payments are processed by Paystack. We do not receive or store your full card details. Your use of Paystack is subject to Paystack's own terms.",
+          "Plans paid by card renew automatically at the end of each billing period until cancelled. Plans paid by bank transfer or USSD do not renew. For card plans, you authorise us and Paystack to charge your payment method for each renewal, along with any applicable taxes.",
           "You can cancel at any time from the billing site. Cancellation takes effect at the end of the period you have paid for, and you keep access until then.",
-          "If a payment fails, your account may move to a past-due state. We may give a short grace period, and then limit the Service to read-only or locked access until payment is made. Your data is not deleted because of a payment failure alone.",
+          "If a card renewal fails, your account moves to the Free plan until a payment goes through. Your data is not deleted because of a payment failure alone.",
           "Fees are non-refundable except where the law requires or where we say otherwise in writing.",
           "We may change prices or plans with at least 30 days' notice. The change applies from your next renewal, and you can cancel before then.",
           "You are responsible for any taxes, duties and bank or currency conversion charges on your payments.",
@@ -144,7 +144,7 @@ const sections: LegalSection[] = [
     title: "9. Third-party services",
     blocks: [
       {
-        p: `The Service relies on and may link to third-party services such as Stripe, Google, Cloudinary, Expo and app stores. Their terms govern your use of them. We are not responsible for their availability, content or practices. If you download the app from Apple's App Store or Google Play, those stores' terms also apply, and the store provider is not responsible for the Service or for providing support for it.`,
+        p: `The Service relies on and may link to third-party services such as Paystack, Google, Cloudinary, Expo and app stores. Their terms govern your use of them. We are not responsible for their availability, content or practices. If you download the app from Apple's App Store or Google Play, those stores' terms also apply, and the store provider is not responsible for the Service or for providing support for it.`,
       },
     ],
   },
@@ -309,7 +309,7 @@ export default function TermsPage() {
       updated={C.termsUpdated}
       intro={`These terms set out the rules for using ${C.brand}. Please read them before you create an account.`}
       highlights={[
-        `You can try ${C.brand} free for ${C.trialDays} days, then choose a paid plan.`,
+        `You can try ${C.brand} free for your first ${C.trialInvoices} invoices, then stay on the Free plan or choose a paid one.`,
         "You own your data and your customers' records. We only use them to run the service.",
         "You are responsible for the accuracy of your invoices and your tax compliance.",
         "Owners control their business and what their staff can do.",

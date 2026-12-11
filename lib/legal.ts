@@ -19,10 +19,10 @@ export const COMPANY = {
   // Hard-code these. Never use new Date() for a "last updated" line: it
   // changes on every render and stops meaning anything.
   privacyUpdated: "25 October 2026",
-  termsUpdated: "25 October 2026",
+  termsUpdated: "11 December 2026",
 
-  // Must match the backend (billing.TRIAL_DAYS and your deletion job).
-  trialDays: 15,
+  // Must match the backend (TRIAL_INVOICE_LIMIT in billing/plans.py and your deletion job).
+  trialInvoices: 20,
   deletionGraceDays: 30,
 } as const;
 

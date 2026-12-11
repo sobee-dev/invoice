@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/layout/Icon";
 import { useSubscriptionContext } from "@/context/SubscriptionContext";
-import { TRIAL_DAYS, usageLine } from "@/lib/plan";
+import { TRIAL_INVOICE_LIMIT, usageLine } from "@/lib/plan";
 import { ROUTES } from "@/lib/routes";
 import { daysUntil, plural, subscriptionEndIso } from "@/utils/subscription";
 
@@ -43,8 +43,9 @@ export function SidebarPlanCard({ onNavigate }: { onNavigate?: () => void }) {
     caption = usageLine(subscription, "invoices") ?? "Free plan";
     progress = invoiceLimit ? Math.min(100, (subscription.usage.invoices / invoiceLimit) * 100) : 0;
   } else if (trial) {
-    caption = daysLeft === null ? "Trial" : `Trial ends in ${daysLeft} ${plural(daysLeft, "day")}`;
-    progress = daysLeft === null ? 100 : Math.min(100, (daysLeft / TRIAL_DAYS) * 100);
+    const left = subscription.trialInvoicesLeft;
+    caption = left === null ? "Trial" : `${left} trial ${plural(left, "invoice")} left`;
+    progress = left === null ? 100 : Math.min(100, (left / TRIAL_INVOICE_LIMIT) * 100);
   } else if (daysLeft === null) {
     caption = "Active";
   } else if (subscription.cancelAtPeriodEnd) {

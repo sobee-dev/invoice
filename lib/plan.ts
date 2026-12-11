@@ -4,7 +4,7 @@ import type { PlanTier, ResourceKey, SubscriptionInfo } from '@/services/billing
 export type Sub = SubscriptionInfo | null;
 
 export const DEFAULT_TEMPLATE_ID = 'classic';
-export const TRIAL_DAYS = 15; // mirrors TRIAL_DAYS in billing/plans.py
+export const TRIAL_INVOICE_LIMIT = 20; // mirrors TRIAL_INVOICE_LIMIT in billing/plans.py
 
 export const isFreePlan = (s: Sub) => s?.plan === 'free';
 export const isPaidActive = (s: Sub) =>
@@ -48,8 +48,9 @@ const NOUN: Record<ResourceKey, [string, string]> = {
 export function usageLine(s: Sub, resource: ResourceKey): string | null {
   if (!s) return null;
   const [one, many] = NOUN[resource];
-  const used = s.usage[resource];
   const limit = s.limits[resource];
+  // Trial invoices count toward the Free month, so never show "20 of 5".
+  const used = resource === 'invoices' && typeof limit === 'number' ? Math.min(s.usage[resource], limit) : s.usage[resource];
   const month = resource === 'invoices' ? ' this month' : '';
   if (limit === null || limit === undefined) return `${used} ${used === 1 ? one : many}${month}`;
   return `${used} of ${limit} ${many} used${month}`;
@@ -57,11 +58,11 @@ export function usageLine(s: Sub, resource: ResourceKey): string | null {
 
 export type TrialLevel = 'soft' | 'strong' | 'final';
 
-// Soft above 5 days left, strong at 5 or fewer, final at 1 or fewer.
+// Soft above 5 invoices left, strong at 5 or fewer, final at the last one.
 export function trialLevel(s: Sub): TrialLevel | null {
-  if (!s || s.plan !== 'trial' || s.daysLeftInTrial === null || s.daysLeftInTrial === undefined) return null;
-  if (s.daysLeftInTrial <= 1) return 'final';
-  if (s.daysLeftInTrial <= 5) return 'strong';
+  if (!s || s.plan !== 'trial' || s.trialInvoicesLeft === null || s.trialInvoicesLeft === undefined) return null;
+  if (s.trialInvoicesLeft <= 1) return 'final';
+  if (s.trialInvoicesLeft <= 5) return 'strong';
   return 'soft';
 }
 

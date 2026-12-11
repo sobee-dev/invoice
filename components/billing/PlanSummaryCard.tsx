@@ -3,7 +3,7 @@
 
 import { Badge, BadgeTone } from "@/components/ui/Badge";
 import { SectionCard } from "@/components/ui/SectionCard";
-import { nextTier } from "@/lib/plan";
+import { nextTier, TRIAL_INVOICE_LIMIT } from "@/lib/plan";
 import { planBullets, startingPriceLabel, upgradeLines } from "@/lib/planDisplay";
 import { PlanOption, ResourceKey, SubscriptionInfo } from "@/services/billing";
 import { fmtLongDate } from "@/utils/formatDate";
@@ -25,8 +25,8 @@ const STATUS_TONE: Record<SubscriptionInfo["status"], BadgeTone> = {
 const date = (iso: string | null) => (iso ? fmtLongDate(new Date(iso)) : null);
 
 function UsageRow({ sub, k, label }: { sub: SubscriptionInfo; k: ResourceKey; label: string }) {
-  const used = sub.usage[k];
   const limit = sub.limits[k];
+  const used = k === "invoices" && limit !== null ? Math.min(sub.usage[k], limit) : sub.usage[k];
 
   if (limit === 0) {
     return (
@@ -65,8 +65,8 @@ export function PlanSummaryCard({ subscription: sub, plans }: { subscription: Su
 
   const paidPlan = sub.plan === "business" || sub.plan === "enterprise";
   const renewal =
-    sub.plan === "trial" && sub.trialEndsAt
-      ? `Trial ends on ${date(sub.trialEndsAt)}`
+    sub.plan === "trial"
+      ? null
       : sub.currentPeriodEnd && paidPlan
         ? sub.billingMethod === "one_off"
           ? `Paid through ${date(sub.currentPeriodEnd)}. Pay again before then to add more time.`
@@ -87,9 +87,9 @@ export function PlanSummaryCard({ subscription: sub, plans }: { subscription: Su
         )}
       </p>
       {renewal && <p className="mt-1 text-body-md text-on-surface-variant">{renewal}</p>}
-      {sub.plan === "trial" && sub.daysLeftInTrial !== null && (
+      {sub.plan === "trial" && sub.trialInvoicesLeft !== null && (
         <p className="mt-1 text-body-md font-semibold text-primary">
-          {sub.daysLeftInTrial === 1 ? "1 day" : `${sub.daysLeftInTrial} days`} left
+          {sub.trialInvoicesLeft} of {TRIAL_INVOICE_LIMIT} trial invoices left
         </p>
       )}
 

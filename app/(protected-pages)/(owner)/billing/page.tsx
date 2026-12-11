@@ -239,7 +239,7 @@ export default function BillingPage() {
             </div>
           )}
 
-          {paidActive && !oneOffPlan && (
+          {paidActive && subscription.billingMethod === "card" && (
             <div className="rounded-xl border border-outline-variant bg-white p-6 shadow-card">
               <h2 className="text-xl font-bold text-primary">Manage</h2>
               <p className="mt-1 text-body-md text-on-surface-variant">

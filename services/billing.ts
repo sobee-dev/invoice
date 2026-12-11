@@ -28,8 +28,7 @@ export interface SubscriptionInfo {
   limits:                PlanLimits;
   usage:                 PlanUsage;
   features:              PlanFeatures;
-  daysLeftInTrial:       number | null;
-  trialEndsAt:           string | null;
+  trialInvoicesLeft:     number | null;
   currentPeriodEnd:      string | null;
   cancelAtPeriodEnd:     boolean;
   checkoutPending:       boolean;
@@ -72,7 +71,7 @@ export interface PlansResponse {
   plans:           PlanOption[];
   comparison:      ComparisonRow[];
   defaultInterval: string;
-  trialDays:       number;
+  trialDays:       null; // trials no longer expire by date
 }
 
 export interface CheckoutSession {

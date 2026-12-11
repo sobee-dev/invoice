@@ -8,10 +8,9 @@ export const STATUS_LABEL: Record<SubscriptionStatus, string> = {
   canceled: "Canceled",
 };
 
-// The date the current access window closes: trial end during a trial,
-// otherwise the end of the paid period.
+// The date the paid period closes. A trial has no end date.
 export function subscriptionEndIso(sub: SubscriptionInfo): string | null {
-  return sub.plan === "trial" ? sub.trialEndsAt : sub.currentPeriodEnd;
+  return sub.plan === "trial" ? null : sub.currentPeriodEnd;
 }
 
 // Whole days from now, rounded up. Negative once the date has passed.

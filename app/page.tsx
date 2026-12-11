@@ -9,7 +9,7 @@ import {
   Settings, Star, TriangleAlert,X, Zap,
 } from "lucide-react";
 
-import { TRIAL_DAYS } from "@/lib/plan";
+import { TRIAL_INVOICE_LIMIT } from "@/lib/plan";
 import { fmtNgn, INTERVALS, priceFor, PublicInterval, PublicTier } from "@/lib/planPricing";
 import { ROUTES } from "@/lib/routes";
 
@@ -58,7 +58,7 @@ const PLANS: {
     tier: "business",
     name: "Business",
     desc: "For growing businesses that invoice every week.",
-    cta: `Start ${TRIAL_DAYS}-Day Free Trial`,
+    cta: "Start Free Trial",
     featured: true,
     items: [
       "Unlimited invoices",
@@ -192,7 +192,7 @@ function Hero() {
 
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
               <Link href={ROUTES.register} className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-bold text-sm shadow-xl shadow-blue-500/25 flex items-center justify-center gap-3 hover:scale-105 transition-all">
-                <span>Start {TRIAL_DAYS}-Day Free Trial</span>
+                <span>Start Free Trial</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a href="#showcase" className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-slate-900 border border-slate-800 text-slate-200 font-bold text-sm hover:bg-slate-800 transition-all flex items-center justify-center gap-2">
@@ -422,7 +422,7 @@ function Pricing() {
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="text-blue-400 font-semibold text-xs tracking-wider uppercase bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20">Transparent Pricing</span>
           <h2 className="text-3xl sm:text-4xl font-black text-white mt-4 tracking-tight">Simple Plans That Scale With You</h2>
-          <p className="text-slate-400 mt-3 text-base">No hidden fees or surprise transaction cuts. Every account starts with a {TRIAL_DAYS}-day free trial of Business.</p>
+          <p className="text-slate-400 mt-3 text-base">No hidden fees or surprise transaction cuts. Every account starts with a free trial of Business for your first {TRIAL_INVOICE_LIMIT} invoices.</p>
 
           <div className="inline-flex mt-8 rounded-2xl bg-slate-900 border border-slate-800 p-1" role="group" aria-label="Billing period">
             {INTERVALS.map((i) => (
@@ -475,7 +475,7 @@ function Pricing() {
         </div>
 
         <p className="text-center text-xs text-slate-500 mt-10 max-w-2xl mx-auto leading-relaxed">
-          When the trial ends without a plan, your account moves to Free, with 5 invoices a month, 10 products and the Classic template.
+          After your {TRIAL_INVOICE_LIMIT} trial invoices, an account without a paid plan moves to Free, with 5 invoices a month, 10 products and the Classic template.
           Need help choosing?{" "}
           <a href="mailto:billbuzzltd@gmail.com" className="text-blue-400 hover:text-blue-300 underline">Email us</a>.
         </p>
@@ -491,7 +491,7 @@ function CTA() {
         <div className="bg-gradient-to-r from-blue-900/40 via-cyan-900/40 to-slate-900 border border-blue-500/30 rounded-[32px] p-8 sm:p-16 text-center shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
           <h2 className="text-3xl sm:text-4xl font-black text-white mb-4 tracking-tight">Ready to Automate Your Business?</h2>
-          <p className="text-slate-300 text-base max-w-2xl mx-auto mb-8 font-normal">Join Scores of successful freelancers and business owner who stay ahead of their business with Billbuzz. Start your {TRIAL_DAYS}-day free trial today.</p>
+          <p className="text-slate-300 text-base max-w-2xl mx-auto mb-8 font-normal">Join Scores of successful freelancers and business owner who stay ahead of their business with Billbuzz. Your first {TRIAL_INVOICE_LIMIT} invoices come with a free trial of Business.</p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link href={ROUTES.register} className="w-full sm:w-auto px-8 py-4 rounded-2xl bg-gradient-to-r from-blue-500 to-cyan-600 text-white font-bold text-sm shadow-xl shadow-blue-500/30 hover:scale-105 transition">
               Start Free Trial Now

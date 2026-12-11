@@ -13,15 +13,14 @@ const TONE: Record<TrialLevel, string> = {
   final: "border-error/40 bg-error-container text-error",
 };
 
-function trialText(level: TrialLevel, days: number): string {
-  const label = days === 1 ? "1 day" : `${days} days`;
-  if (level === "final") return "Your trial ends within a day. After that your account moves to the Free plan, with limits on invoices, products and staff.";
-  if (level === "strong") return `Only ${label} left in your trial. After that your account moves to the Free plan.`;
-  return `${label} left in your free trial. Everything in Business is unlocked until it ends.`;
+function trialText(level: TrialLevel, left: number): string {
+  if (level === "final") return "You have one trial invoice left. After that your account moves to the Free plan, with limits on invoices, products and staff.";
+  if (level === "strong") return `Only ${left} trial invoices left. After that your account moves to the Free plan.`;
+  return `${left} invoices left in your free trial. Everything in Business is unlocked until you use them.`;
 }
 
 // Mounted once in AppShell, so it sits above every owner page.
-// Soft above 5 days left, strong at 5 or fewer, final at 1 or fewer.
+// Soft above 5 invoices left, strong at 5 or fewer, final at the last one.
 export function TrialBanner() {
   const { subscription } = useSubscriptionContext();
   const level = trialLevel(subscription);
@@ -31,7 +30,7 @@ export function TrialBanner() {
     <div role="status" className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl  px-5 py-3 max-sm:mb-4 max-sm:gap-2 max-sm:px-3 max-sm:py-2 ${TONE[level]}`}>
       <span className="flex items-center gap-3 text-body-md font-medium max-sm:gap-2 max-sm:text-xs">
         <Icon name={level === "final" ? "hourglass_bottom" : "schedule"} size={20} />
-        {trialText(level, subscription.daysLeftInTrial ?? 0)}
+        {trialText(level, subscription.trialInvoicesLeft ?? 0)}
       </span>
       <Link href={ROUTES.billing} className="text-sm font-bold underline max-sm:text-xs">
         See plans
