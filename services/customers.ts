@@ -11,11 +11,12 @@ export interface Customer {
   fullName:                string;
   email?:                  string;
   phone?:                  string;
+  address?:                string;
   paymentMethodPreference: PaymentMethodPreference;
   tags:                    string[];
   notes?:                  string;
-  outstandingBalance:      number | string; // DRF DecimalField — may arrive as a string
-  lifetimeValue:           number | string; // from CustomerSerializer's lifetime_value — detail endpoint only
+  outstandingBalance:      number | string; // DRF DecimalField, may arrive as a string
+  lifetimeValue:           number | string; // from CustomerSerializer's lifetime_value, detail endpoint only
   status:                  CustomerStatus;
   createdAt:               string;
 }
@@ -24,6 +25,7 @@ export interface CustomerCreatePayload {
   fullName:                 string;
   email?:                   string;
   phone?:                   string;
+  address?:                 string;
   paymentMethodPreference?: PaymentMethodPreference;
   tags?:                    string[];
   notes?:                   string;

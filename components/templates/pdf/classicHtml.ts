@@ -89,6 +89,7 @@ export function buildClassicHtml(doc: Document, business: BusinessProfile): stri
         <div style="font-size:14px; font-weight:700; color:#1a1a1a;">${escapeHtml(billedToName)}</div>
         ${doc.customerPhone ? `<div style="font-size:12px; color:#5f6368; margin-top:1px;">${escapeHtml(doc.customerPhone)}</div>` : ''}
         ${doc.customerEmail ? `<div style="font-size:12px; color:#5f6368;">${escapeHtml(doc.customerEmail)}</div>` : ''}
+        ${doc.customerAddress ? `<div style="font-size:12px; color:#5f6368;">${escapeHtml(doc.customerAddress)}</div>` : ''}
       </div>` : ''}
 
       <!-- Items table — thead repeats per page, each tbody row is break-safe -->

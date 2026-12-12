@@ -20,6 +20,7 @@ export function ClientForm({ client }: { client?: Customer }) {
   const [fullName, setFullName] = useState(client?.fullName ?? "");
   const [email, setEmail] = useState(client?.email ?? "");
   const [phone, setPhone] = useState(client?.phone ?? "");
+  const [address, setAddress] = useState(client?.address ?? "");
   const [payment, setPayment] = useState<string>(client?.paymentMethodPreference ?? "cash");
   const [tags, setTags] = useState<string[]>(client?.tags ?? []);
   const [tagDraft, setTagDraft] = useState("");
@@ -49,6 +50,7 @@ export function ClientForm({ client }: { client?: Customer }) {
       fullName: fullName.trim(),
       email: email.trim(),
       phone: phone.trim(),
+      address: address.trim(),
       paymentMethodPreference: payment,
       tags,
       notes: notes.trim(),
@@ -108,6 +110,19 @@ export function ClientForm({ client }: { client?: Customer }) {
                 className={`${inputClasses} h-11`}
               />
             </div>
+          </div>
+          <div>
+            <label htmlFor="c-address" className={labelClasses}>Address</label>
+            <input
+              id="c-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              disabled={saving}
+              maxLength={255}
+              autoComplete="street-address"
+              placeholder="Street, area and city"
+              className={`${inputClasses} h-11`}
+            />
           </div>
         </div>
       </SectionCard>

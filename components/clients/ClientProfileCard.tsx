@@ -20,7 +20,7 @@ function ContactRow({ icon, label, children }: { icon: string; label: string; ch
       </span>
       <div className="min-w-0">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">{label}</p>
-        <div className="truncate text-body-md font-semibold text-on-surface">{children}</div>
+        <div className="text-body-md font-semibold text-on-surface">{children}</div>
       </div>
     </div>
   );
@@ -48,7 +48,7 @@ export function ClientProfileCard({ client, footer }: { client: Customer; footer
       <div className="mt-6 space-y-4">
         <ContactRow icon="mail" label="Email">
           {client.email ? (
-            <a href={`mailto:${client.email}`} className="hover:underline">
+            <a href={`mailto:${client.email}`} className="block truncate hover:underline">
               {client.email}
             </a>
           ) : (
@@ -57,12 +57,15 @@ export function ClientProfileCard({ client, footer }: { client: Customer; footer
         </ContactRow>
         <ContactRow icon="call" label="Phone">
           {client.phone ? (
-            <a href={`tel:${client.phone}`} className="hover:underline">
+            <a href={`tel:${client.phone}`} className="block truncate hover:underline">
               {client.phone}
             </a>
           ) : (
             "—"
           )}
+        </ContactRow>
+        <ContactRow icon="location_on" label="Address">
+          {client.address ? <span className="block break-words">{client.address}</span> : "—"}
         </ContactRow>
         <ContactRow icon="payments" label="Prefers to pay by">
           {paymentLabel(client.paymentMethodPreference)}

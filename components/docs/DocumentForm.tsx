@@ -26,6 +26,7 @@ import {
 } from "@/lib/documentForm";
 import { fromDocument } from "@/lib/documents";
 import { ROUTES, staffDocRoute } from "@/lib/routes";
+import { customerService } from "@/services/customers";
 import { Document, DocumentItemPayload, documentService } from "@/services/documents";
 import { getApiErrorMessage } from "@/utils/getErrorMessage";
 
@@ -76,6 +77,7 @@ export function DocumentForm({ kind, document, prefill, onCreateAnother, area = 
   const [customerName, setCustomerName] = useState(document?.customerName ?? prefill?.customerName ?? "");
   const [phone, setPhone] = useState(document?.customerPhone ?? prefill?.customerPhone ?? "");
   const [email, setEmail] = useState(document?.customerEmail ?? prefill?.customerEmail ?? "");
+  const [address, setAddress] = useState(document?.customerAddress ?? "");
   const [supplierName, setSupplierName] = useState(document?.supplierName ?? "");
   const [items, setItems] = useState<FormLineItem[]>(() => itemsFromDocument(document));
   const [discount, setDiscount] = useState(document ? String(Number(document.discount) || 0) : "0");
@@ -93,6 +95,31 @@ export function DocumentForm({ kind, document, prefill, onCreateAnother, area = 
 
   const symbol = displaySymbol(currency);
 
+  // An address that came from the client record when the form opened is not an unsaved change.
+  const autoAddress = useRef(document?.customerAddress ?? "");
+
+  // Opened from a client page: the client is already chosen, so the picker never
+  // runs. Fetch the record once to fill the address.
+  useEffect(() => {
+    const id = prefill?.customerId;
+    if (document || isPurchase || !id) return;
+
+    let cancelled = false;
+    customerService
+      .get(id)
+      .then((c) => {
+        if (cancelled || !c.address) return;
+        autoAddress.current = c.address;
+        setAddress((current) => current || c.address || "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+    // Only on first open. Later changes go through the picker.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Preview figures. The server recalculates them, so these are for the person filling the form.
   const subtotal = roundMoney(
     items.reduce((sum, i) => sum + roundMoney(parseDecimal(i.qtyStr) * parseDecimal(i.priceStr)), 0),
@@ -104,8 +131,10 @@ export function DocumentForm({ kind, document, prefill, onCreateAnother, area = 
 
   // Warn before the tab closes with unsaved changes.
   const snapshot = JSON.stringify([
-    documentDate, storedCurrency(currency), customerId, customerName, phone, email, supplierName,
-    discount, taxPct, notes, markPaid, items.map((i) => [i.productId, i.name, i.qtyStr, i.priceStr]),
+    documentDate, storedCurrency(currency), customerId, customerName, phone, email,
+    address === autoAddress.current ? "" : address,
+    supplierName, discount, taxPct, notes, markPaid,
+    items.map((i) => [i.productId, i.name, i.qtyStr, i.priceStr]),
   ]);
   const baseline = useRef<string | null>(null);
   if (baseline.current === null) baseline.current = snapshot;
@@ -175,7 +204,13 @@ export function DocumentForm({ kind, document, prefill, onCreateAnother, area = 
 
     const party = isPurchase
       ? { supplierName: supplierName.trim() }
-      : { customer: customerId, customerName: customerName.trim(), customerEmail: email.trim(), customerPhone: phone.trim() };
+      : {
+          customer: customerId,
+          customerName: customerName.trim(),
+          customerEmail: email.trim(),
+          customerPhone: phone.trim(),
+          customerAddress: address.trim(),
+        };
 
     const common = {
       currency: storedCurrency(currency),
@@ -295,6 +330,8 @@ export function DocumentForm({ kind, document, prefill, onCreateAnother, area = 
               onPhone={setPhone}
               email={email}
               onEmail={setEmail}
+              address={address}
+              onAddress={setAddress}
               invalid={invalidParty}
               disabled={saving}
             />

@@ -104,6 +104,7 @@ export function buildMinimalHtml(doc: Document, business: BusinessProfile): stri
           <div style="font-size:17px; font-weight:700; color:#111827;">${escapeHtml(doc.customerName || doc.supplierName)}</div>
           ${doc.customerPhone ? `<div style="color:#4b5563;">${escapeHtml(doc.customerPhone)}</div>` : ''}
           ${doc.customerEmail ? `<div style="color:#4b5563;">${escapeHtml(doc.customerEmail)}</div>` : ''}
+          ${doc.customerAddress ? `<div style="color:#4b5563;">${escapeHtml(doc.customerAddress)}</div>` : ''}
         </div>
 
         <!-- Items -->

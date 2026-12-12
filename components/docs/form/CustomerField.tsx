@@ -16,6 +16,8 @@ interface CustomerFieldProps {
   onPhone: (value: string) => void;
   email: string;
   onEmail: (value: string) => void;
+  address: string;
+  onAddress: (value: string) => void;
   invalid?: boolean;
   disabled?: boolean;
 }
@@ -26,9 +28,13 @@ export function CustomerField(props: CustomerFieldProps) {
   const { results, loading } = useAsyncSearch<Customer>(name, customerService.search, !customerId && !disabled);
 
   // Typing over a linked name breaks the link, since it may now be someone else.
+  // The address belonged to the old client, so it goes with the link.
   const handleName = (text: string) => {
     props.onName(text);
-    if (customerId) props.onCustomerId(undefined);
+    if (customerId) {
+      props.onCustomerId(undefined);
+      props.onAddress("");
+    }
   };
 
   const handleSelect = (c: Customer) => {
@@ -36,6 +42,7 @@ export function CustomerField(props: CustomerFieldProps) {
     props.onName(c.fullName);
     props.onEmail(c.email ?? "");
     props.onPhone(c.phone ?? "");
+    props.onAddress(c.address ?? "");
   };
 
   return (
@@ -74,7 +81,7 @@ export function CustomerField(props: CustomerFieldProps) {
         ) : (
           name.trim() && (
             <p className="mt-1.5 text-xs text-on-surface-variant max-sm:text-[11px]">
-              No existing client is linked. The name, phone and email are saved on this document.
+              No existing client is linked. The name, phone, email and address are saved on this document.
             </p>
           )
         )}
@@ -108,6 +115,25 @@ export function CustomerField(props: CustomerFieldProps) {
             className={`${inputClasses} h-11 max-sm:h-10`}
           />
         </div>
+      </div>
+
+      <div>
+        <label htmlFor="doc-address" className={labelClasses}>
+          Address
+        </label>
+        <input
+          id="doc-address"
+          value={props.address}
+          onChange={(e) => props.onAddress(e.target.value)}
+          disabled={disabled}
+          maxLength={255}
+          autoComplete="street-address"
+          placeholder="Street, area and city. Optional."
+          className={`${inputClasses} h-11 max-sm:h-10`}
+        />
+        <p className="mt-1.5 text-xs text-on-surface-variant max-sm:text-[11px]">
+          Printed under the customer's name on this document.
+        </p>
       </div>
     </div>
   );

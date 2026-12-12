@@ -42,6 +42,7 @@ export interface Document {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
+  customerAddress?: string;
   supplierName: string;
   currency: string;
   subtotal: number;
