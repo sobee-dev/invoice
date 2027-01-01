@@ -63,6 +63,7 @@ export function itemsFromDocument(doc?: Document): FormLineItem[] {
 
 export function editBlockedReason(doc: Document): string | null {
   if (doc.status === "deleted") return "Deleted documents can't be edited.";
+  if (doc.documentType === "proforma_invoice" && doc.status === "paid") return "Paid proformas can't be edited.";
   if (doc.documentType === "purchase_invoice" && doc.status === "delivered") return "Delivered supplier orders can't be edited.";
   if (doc.documentType === "sales_invoice" && doc.status !== "draft") return "Only draft sales invoices can be edited.";
   return null;

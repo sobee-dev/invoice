@@ -1,13 +1,13 @@
 // app/(staff)/staff/docs/[id]/page.tsx
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
 import { DocumentSummary } from "@/components/docs/DocumentSummary";
 import { InvoicePreview } from "@/components/docs/InvoicePreview";
 import { getInvoiceHtml } from "@/components/templates/pdf";
+import { Icon } from "@/components/layout/Icon";
 import { StockBadge } from "@/components/payments/StockBadge";
 import { Badge, BadgeTone } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -16,28 +16,21 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SectionCard } from "@/components/ui/SectionCard";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { Toast, ToastState } from "@/components/ui/Toast";
-import { btnNavy } from "@/components/ui/buttonStyles";
+import { btnAmber, btnNavy, btnOutline } from "@/components/ui/buttonStyles";
 import { useAuth } from "@/context/AuthContext";
 import { useBusiness } from "@/context/BusinessContext";
 import { useSubscriptionContext } from "@/context/SubscriptionContext";
-import { useDetailQuery } from "@/hooks/useDetailQuery";
-import { ShareKind, useInvoiceShare } from "@/hooks/useInvoiceShare";
-import { DocumentType, TYPE_LABEL } from "@/lib/documents";
-import { invoiceFileBase } from "@/lib/invoiceFileName";
+import { DocumentType, linkedDocumentOf, TYPE_LABEL } from "@/lib/documents";
+import { editBlockedReason as baseEditBlockedReason } from "@/lib/documentForm";
 import { printHtml } from "@/lib/printHtml";
-import { ROUTES } from "@/lib/routes";
+import { ROUTES, staffDocRoute } from "@/lib/routes";
 import { Document, documentService } from "@/services/documents";
 import { resolveCurrency } from "@/utils/currencySymbol";
 import { getDisplayName } from "@/utils/displayName";
 import { fmtLongDate } from "@/utils/formatDate";
 import { getApiErrorMessage } from "@/utils/getErrorMessage";
-import {
-  DocumentActionsBar,
-  DocumentActionsCard,
-  DocumentActionsProps,
-  StatusAction,
-} from "@/components/docs/DocumentActions";
 
+type LoadState = "loading" | "ready" | "missing" | "error";
 type Payment = "paid" | "pending" | "unpaid";
 type Confirm = "paid" | "unpaid" | null;
 
@@ -50,10 +43,10 @@ function issuedLabel(doc: Document): string {
   return Number.isNaN(d.getTime()) ? raw : fmtLongDate(d);
 }
 
+// The shared form rules, plus the stock rule this page adds.
 function editBlockedReason(doc: Document): string | null {
-  if (doc.status === "deleted") return "Deleted documents can't be edited.";
-  if (doc.documentType === "purchase_invoice" && doc.status === "delivered") return "Delivered supplier orders can't be edited.";
-  if (doc.documentType === "sales_invoice" && doc.status !== "draft") return "Only draft sales invoices can be edited.";
+  const reason = baseEditBlockedReason(doc);
+  if (reason) return reason;
   if (doc.documentType === "sales_invoice" && (doc.stockStatus === "partial" || doc.stockStatus === "deducted")) {
     return "Stock has already been deducted, so this invoice can't be edited.";
   }
@@ -62,35 +55,36 @@ function editBlockedReason(doc: Document): string | null {
 
 export default function StaffDocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const { business } = useBusiness();
-  const queryClient = useQueryClient();
   const { subscription, isLoading: planLoading } = useSubscriptionContext();
 
-  // Same key as the owner document page, so the cache is shared.
-  const docKey = ["documents", "detail", id] as const;
-  const { data: doc, state } = useDetailQuery<Document>(docKey, () => documentService.get(id));
-
+  const [doc, setDoc] = useState<Document | null>(null);
+  const [state, setState] = useState<LoadState>("loading");
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [printing, setPrinting] = useState(false);
   const [toast, setToast] = useState<ToastState | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  // Writes refresh the cache by themselves. This only shows the server's reply
-  // straight away, so the page never flashes the old status.
-  const patchDoc = (changes: Document) =>
-    queryClient.setQueryData<Document>(docKey, (prev) => (prev ? { ...prev, ...changes } : changes));
+  const load = useCallback(async () => {
+    try {
+      setDoc(await documentService.get(id));
+      setState("ready");
+    } catch (err: any) {
+      setState(err?.response?.status === 404 ? "missing" : "error");
+    }
+  }, [id]);
+
+  useEffect(() => {
+    setState("loading");
+    load();
+  }, [load]);
 
   const html = useMemo(() => {
     if (!doc || !business || planLoading) return "";
     return getInvoiceHtml(business.selectedTemplateId, doc.documentType, doc, business, subscription);
   }, [doc, business, subscription, planLoading]);
-
-  const fileBase = useMemo(
-    () => (doc ? invoiceFileBase(doc, business?.name) : undefined),
-    [doc, business?.name],
-  );
-  const share = useInvoiceShare(html, fileBase);
 
   if (state === "loading") {
     return <div className="h-96 animate-pulse rounded-xl border border-outline-variant bg-surface-container-low" />;
@@ -116,6 +110,7 @@ export default function StaffDocumentDetailPage() {
   const type = doc.documentType as DocumentType;
   const isSales = type === "sales_invoice";
   const isPurchase = type === "purchase_invoice";
+  const isProforma = type === "proforma_invoice";
   const payment: Payment = doc.status === "paid" ? "paid" : Number(doc.amountPaid) > 0 ? "pending" : "unpaid";
   const symbol = resolveCurrency(doc.currency || business?.currency || "").symbol;
 
@@ -130,7 +125,7 @@ export default function StaffDocumentDetailPage() {
     if (!html || printing) return;
     setPrinting(true);
     try {
-      await printHtml(html, fileBase ?? doc.documentNumber);
+      await printHtml(html, doc.documentNumber);
     } catch (err: any) {
       setToast({ tone: "error", text: err?.message || "Could not open the print dialog." });
     } finally {
@@ -138,52 +133,15 @@ export default function StaffDocumentDetailPage() {
     }
   };
 
-  const handleShare = async (kind: ShareKind) => {
-    const outcome = await share.run(kind, `${TYPE_LABEL[type]} ${doc.documentNumber}`);
-    if (outcome === "downloaded") setToast({ tone: "success", text: "Saved to your device." });
-  };
-
-  const statusActions: StatusAction[] = [];
-  if (canMarkUnpaid) {
-    statusActions.push({
-      id: "unpaid",
-      label: "Mark as unpaid",
-      shortLabel: "Mark unpaid",
-      icon: "schedule",
-      onClick: () => setConfirm("unpaid"),
-    });
-  }
-  if (canMarkPaid) {
-    const settling = doc.status === "unpaid";
-    statusActions.push({
-      id: "paid",
-      label: settling ? "Pay remaining balance" : "Mark as paid",
-      shortLabel: settling ? "Pay balance" : "Mark paid",
-      icon: "payments",
-      onClick: () => setConfirm("paid"),
-    });
-  }
-
-  // Staff have no payment history page and cannot deduct stock by hand,
-  // so those two slots stay empty.
-  const actionProps: DocumentActionsProps = {
-    statusActions,
-    slots: share.slots,
-    onShare: handleShare,
-    shareDisabled: !html,
-    onPrint: handlePrint,
-    printing,
-    printDisabled: printing || !html,
-    editHref,
-    editBlocked,
-    paymentsHref: null,
-    deduct: null,
-  };
-
   const markPaid = async () => {
     try {
       const updated = await documentService.markPaid(doc.id);
-      patchDoc(updated);
+      setDoc((prev) => (prev ? { ...prev, ...updated } : updated));
+      const invoice = isProforma ? linkedDocumentOf(updated) : null;
+      if (invoice) {
+        router.push(staffDocRoute(invoice.id));
+        return;
+      }
       setToast({ tone: "success", text: "Marked as paid." });
     } catch (err: any) {
       setToast({ tone: "error", text: getApiErrorMessage(err, "Could not mark this document as paid.") });
@@ -195,7 +153,7 @@ export default function StaffDocumentDetailPage() {
   const markUnpaid = async () => {
     try {
       const updated = await documentService.markUnpaid(doc.id, { deductStock: willDeduct });
-      patchDoc(updated);
+      setDoc((prev) => (prev ? { ...prev, ...updated } : updated));
       setToast({
         tone: "success",
         text:
@@ -221,7 +179,7 @@ export default function StaffDocumentDetailPage() {
   );
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-0">
+    <div className="space-y-6">
       <PageHeader
         title={doc.documentNumber}
         subtitle={`${TYPE_LABEL[type]} · Issued ${issuedLabel(doc)}`}
@@ -237,13 +195,43 @@ export default function StaffDocumentDetailPage() {
 
         <aside className="space-y-6 xl:sticky xl:top-[94px] xl:self-start">
           <SectionCard title="Actions">
-            <DocumentActionsCard {...actionProps} />
+            <div className="space-y-3">
+              <button type="button" onClick={handlePrint} disabled={printing || !html} className={`${btnNavy} h-11 w-full`}>
+                <Icon name="print" size={18} /> {printing ? "Opening..." : "Print or save as PDF"}
+              </button>
+
+              {canMarkUnpaid && (
+                <button type="button" onClick={() => setConfirm("unpaid")} className={`${btnAmber} h-11 w-full`}>
+                  <Icon name="schedule" size={18} /> Mark as unpaid
+                </button>
+              )}
+
+              {canMarkPaid && (
+                <button type="button" onClick={() => setConfirm("paid")} className={`${canMarkUnpaid ? btnOutline : btnAmber} h-11 w-full`}>
+                  <Icon name="payments" size={18} /> {doc.status === "unpaid" ? "Pay remaining balance" : "Mark as paid"}
+                </button>
+              )}
+
+              {editBlocked ? (
+                <div>
+                  <button type="button" disabled className={`${btnOutline} h-11 w-full`}>
+                    <Icon name="edit" size={18} /> Edit
+                  </button>
+                  <p className="mt-1.5 text-xs text-on-surface-variant">{editBlocked}</p>
+                </div>
+              ) : (
+                <Link href={editHref} className={`${btnOutline} h-11 w-full`}>
+                  <Icon name="edit" size={18} /> Edit
+                </Link>
+              )}
+            </div>
           </SectionCard>
 
           <DocumentSummary
             doc={doc}
             symbol={symbol}
             creatorName={doc.createdBy ? getDisplayName(doc.createdBy, user) : null}
+            hrefFor={staffDocRoute}
           />
         </aside>
       </div>
@@ -252,9 +240,11 @@ export default function StaffDocumentDetailPage() {
         open={confirm === "paid"}
         title={doc.status === "unpaid" ? "Pay the remaining balance?" : "Mark this document as paid?"}
         description={
-          doc.status === "unpaid"
-            ? "This records a payment for the full remaining balance."
-            : "This can't be undone from here."
+          isProforma
+            ? "This creates a paid sales invoice and locks this proforma. The new invoice counts toward the business's invoice limit."
+            : doc.status === "unpaid"
+              ? "This records a payment for the full remaining balance."
+              : "This can't be undone from here."
         }
         confirmLabel={doc.status === "unpaid" ? "Record payment" : "Mark as paid"}
         onConfirm={markPaid}
@@ -274,8 +264,7 @@ export default function StaffDocumentDetailPage() {
         onClose={() => setConfirm(null)}
       />
 
-      <DocumentActionsBar {...actionProps} />
-      <Toast toast={toast} onDismiss={dismissToast} raised />
+      <Toast toast={toast} onDismiss={dismissToast} />
     </div>
   );
 }

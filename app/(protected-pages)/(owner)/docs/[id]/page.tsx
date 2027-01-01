@@ -3,7 +3,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AddToInventoryModal } from "@/components/docs/AddToInventoryModal";
 import { DocumentSummary } from "@/components/docs/DocumentSummary";
@@ -25,7 +25,8 @@ import { useBusiness } from "@/context/BusinessContext";
 import { useSubscriptionContext } from "@/context/SubscriptionContext";
 import { useDeductStock } from "@/hooks/useDeductStock";
 import { useDetailQuery } from "@/hooks/useDetailQuery";
-import { canDeductStock, DocumentType, fromDocument, TYPE_LABEL } from "@/lib/documents";
+import { canDeductStock, DocumentType, fromDocument, linkedDocumentOf, TYPE_LABEL } from "@/lib/documents";
+import { editBlockedReason as baseEditBlockedReason } from "@/lib/documentForm";
 import { printHtml } from "@/lib/printHtml";
 import { invoicePaymentsRoute, ROUTES } from "@/lib/routes";
 import { Document, documentService } from "@/services/documents";
@@ -46,16 +47,18 @@ type Confirm = "paid" | "delivered" | "unpaid" | null;
 const PAYMENT_TONE: Record<Payment, BadgeTone> = { paid: "green", pending: "orange", unpaid: "red" };
 const PAYMENT_LABEL: Record<Payment, string> = { paid: "Paid", pending: "Part paid", unpaid: "Unpaid" };
 
+const docHref = (documentId: string) => `${ROUTES.docs}/${documentId}`;
+
 function issuedLabel(doc: Document): string {
   const raw = doc.documentDate || doc.createdAt;
   const d = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? new Date(`${raw}T00:00:00`) : new Date(raw);
   return Number.isNaN(d.getTime()) ? raw : fmtLongDate(d);
 }
 
+// The shared form rules, plus the stock rule this page adds.
 function editBlockedReason(doc: Document): string | null {
-  if (doc.status === "deleted") return "Deleted documents can't be edited.";
-  if (doc.documentType === "purchase_invoice" && doc.status === "delivered") return "Delivered supplier orders can't be edited.";
-  if (doc.documentType === "sales_invoice" && doc.status !== "draft") return "Only draft sales invoices can be edited.";
+  const reason = baseEditBlockedReason(doc);
+  if (reason) return reason;
   if (doc.documentType === "sales_invoice" && (doc.stockStatus === "partial" || doc.stockStatus === "deducted")) {
     return "Stock has already been deducted, so this invoice can't be edited.";
   }
@@ -64,6 +67,7 @@ function editBlockedReason(doc: Document): string | null {
 
 export default function DocumentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const { business } = useBusiness();
   const queryClient = useQueryClient();
@@ -130,6 +134,7 @@ export default function DocumentDetailPage() {
   const type = doc.documentType as DocumentType;
   const isSales = type === "sales_invoice";
   const isPurchase = type === "purchase_invoice";
+  const isProforma = type === "proforma_invoice";
   const isOwner = user?.role === "owner";
   const payment: Payment = doc.status === "paid" ? "paid" : Number(doc.amountPaid) > 0 ? "pending" : "unpaid";
   const symbol = resolveCurrency(doc.currency || business?.currency || "").symbol;
@@ -251,6 +256,11 @@ export default function DocumentDetailPage() {
       const updated = await documentService.markPaid(doc.id);
       patchDoc(updated);
       queryClient.invalidateQueries({ queryKey: historyKey });
+      const invoice = isProforma ? linkedDocumentOf(updated) : null;
+      if (invoice) {
+        router.push(docHref(invoice.id));
+        return;
+      }
       setToast({ tone: "success", text: "Marked as paid." });
     } catch (err: any) {
       setToast({ tone: "error", text: getApiErrorMessage(err, "Could not mark this document as paid.") });
@@ -329,6 +339,7 @@ export default function DocumentDetailPage() {
             doc={doc}
             symbol={symbol}
             creatorName={doc.createdBy ? getDisplayName(doc.createdBy, user) : null}
+            hrefFor={docHref}
           />
         </aside>
       </div>
@@ -336,7 +347,11 @@ export default function DocumentDetailPage() {
       <ConfirmDialog
         open={confirm === "paid"}
         title="Mark this document as paid?"
-        description="This can't be undone from here."
+        description={
+          isProforma
+            ? "This creates a paid sales invoice and locks this proforma. The new invoice counts toward your invoice limit. This can't be undone from here."
+            : "This can't be undone from here."
+        }
         confirmLabel="Mark as paid"
         onConfirm={markPaid}
         onClose={() => setConfirm(null)}

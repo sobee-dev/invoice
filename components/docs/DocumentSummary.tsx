@@ -1,6 +1,8 @@
 // components/docs/DocumentSummary.tsx
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { SectionCard } from "@/components/ui/SectionCard";
+import { linkedDocumentOf, TYPE_LABEL } from "@/lib/documents";
 import type { Document } from "@/services/documents";
 import { fmtShortDate } from "@/utils/formatDate";
 import { fmtMoney } from "@/utils/money";
@@ -18,10 +20,13 @@ interface DocumentSummaryProps {
   doc: Document;
   symbol: string;
   creatorName: string | null;
+  /** Builds the page address of the linked proforma or sales invoice. */
+  hrefFor: (documentId: string) => string;
 }
 
-export function DocumentSummary({ doc, symbol, creatorName }: DocumentSummaryProps) {
+export function DocumentSummary({ doc, symbol, creatorName, hrefFor }: DocumentSummaryProps) {
   const money = (n: number | string) => fmtMoney(Number(n) || 0, symbol, 2);
+  const linked = linkedDocumentOf(doc);
   const party = doc.customerName || doc.supplierName;
   const partyLabel = doc.documentType === "purchase_invoice" ? "Supplier" : "Billed to";
   const paid = Number(doc.amountPaid) || 0;
@@ -60,6 +65,13 @@ export function DocumentSummary({ doc, symbol, creatorName }: DocumentSummaryPro
         </Row>
         {doc.paidAt && <Row label="Paid">{fmtShortDate(doc.paidAt)}</Row>}
         {doc.deliveredAt && <Row label="Delivered">{fmtShortDate(doc.deliveredAt)}</Row>}
+        {linked && (
+          <Row label={TYPE_LABEL[linked.documentType]}>
+            <Link href={hrefFor(linked.id)} className="text-primary underline">
+              {linked.documentNumber}
+            </Link>
+          </Row>
+        )}
       </dl>
     </SectionCard>
   );

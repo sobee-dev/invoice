@@ -6,6 +6,16 @@ import type { RecentDocument } from "@/services/business";
 export type DocumentType = "sales_invoice" | "proforma_invoice" | "purchase_invoice";
 export type DocumentStatus = "draft" | "unpaid" | "paid" | "delivered" | "deleted";
 
+// The proforma behind a sales invoice, or the sales invoice made from a proforma.
+export interface LinkedDocument {
+  id: string;
+  documentNumber: string;
+  documentType: DocumentType;
+}
+
+export const linkedDocumentOf = (doc: Document): LinkedDocument | null =>
+  (doc as Document & { linkedDocument?: LinkedDocument | null }).linkedDocument ?? null;
+
 // One shape for every document screen, whether it came from the dashboard
 // summary or the full document list.
 export interface DocumentRowData {

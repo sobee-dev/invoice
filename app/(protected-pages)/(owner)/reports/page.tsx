@@ -32,6 +32,7 @@ export default function ReportsPage() {
   const growth = report?.revenueGrowth ?? "—";
   const hasGrowth = growth !== "—";
   const growthIsPositive = hasGrowth && !growth.startsWith("-");
+  const proformas = report?.proformaCount ?? 0;
 
   return (
     <div className="space-y-6">
@@ -52,7 +53,7 @@ export default function ReportsPage() {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               icon="payments" iconBg="bg-primary-fixed" iconColor="text-light-blue"
               label="Revenue this month"
@@ -77,6 +78,18 @@ export default function ReportsPage() {
               label="Average invoice"
               value={report ? fmtMoney(report.avgInvoiceValue, symbol, 2) : "..."}
               sub="This month"
+            />
+            <StatCard
+              icon="description" iconBg="bg-tertiary-fixed" iconColor="text-on-tertiary-fixed-variant"
+              label="Proformas this month"
+              value={report ? String(proformas) : "..."}
+              sub="Issued to customers"
+            />
+            <StatCard
+              icon="swap_horiz" iconBg="bg-secondary-fixed" iconColor="text-secondary"
+              label="Conversion rate"
+              value={report ? report.proformaConversionRate ?? "—" : "..."}
+              sub={proformas > 0 ? `${report?.proformaConvertedCount ?? 0} of ${proformas} became sales invoices` : "No proformas yet"}
             />
           </div>
 

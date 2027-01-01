@@ -16,6 +16,9 @@ export interface ReportsDashboard {
   outstandingTotal: number | string; // what is still owed across all customers
   outstandingInvoiceCount?:  number;
   outstandingCustomerCount?: number;
+  proformaCount?:            number; // issued this month
+  proformaConvertedCount?:   number;
+  proformaConversionRate?:   string;
 }
 
 export interface OutstandingOverview {
